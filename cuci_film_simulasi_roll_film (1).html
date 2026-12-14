@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0e0d">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Cuci Film">
+    <title>CUCI FILM — Kamera & Simulasi Roll Film</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* === RESET & BASE === */
+        * { box-sizing: border-box; }
+        html, body { overflow-x: hidden; max-width: 100vw; }
+        body {
+            margin: 0;
+            background: #0f0e0d;
+            color: #fff;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        /* === HEADER === */
+        header {
+            max-width: 1280px;
+            margin: auto;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2724;
+            position: sticky;
+            top: 0;
+            background: #0f0e0d;
+            z-index: 20;
+        }
+        header b { font-size: 22px; letter-spacing: 2px; }
+        header b span { color: #FFB347; }
+        .badge {
+            background: #FFB347;
+            color: #000;
+            font-size: 11px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-weight: 800;
+            vertical-align: middle;
+            margin-left: 6px;
+        }
+
+        /* === TOPBAR === */
+        .topbar-wrap { max-width: 1280px; margin: 12px auto 0; padding: 0 14px; }
+        .topbar {
+            background: #1c1a18;
+            border: 1px solid #2e2a26;
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .topbar b { font-size: 12px; letter-spacing: 1px; color: #FFB347; }
+        .chip {
+            padding: 7px 13px;
+            border-radius: 20px;
+            border: 1px solid #444;
+            background: #222;
+            color: #ddd;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .chip.active { background: #FFB347; color: #000; border-color: #FFB347; }
+        .chip:hover { border-color: #FFB347; }
+
+        /* === MAIN LAYOUT === */
+        .wrap {
+            max-width: 1280px;
+            margin: 14px auto;
+            width: 100%;
+            padding: 0 14px 28px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+            gap: 16px;
+        }
+        @media (max-width: 950px) {
+            .wrap { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: #1c1a18;
+            border: 1px solid #2e2a26;
+            border-radius: 16px;
+            padding: 14px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        /* === FILM STRIP PREVIEW === */
+        .film-strip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #000;
+            color: #FFB347;
+            padding: 9px 14px;
+            border-radius: 10px 10px 0 0;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            font-weight: 800;
+            gap: 8px;
+        }
+        .film-strip-header span:last-child {
+            color: #fff;
+            letter-spacing: 0.8px;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .preview {
+            position: relative;
+            border-radius: 0 0 12px 12px;
+            overflow: hidden;
+            background: #000;
+            border-left: 22px solid #000;
+            border-right: 22px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            cursor: ew-resize;
+            user-select: none;
+        }
+        .preview::before, .preview::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 16px;
+            background: repeating-linear-gradient(to bottom, #fff 0 10px, transparent 10px 22px);
+            opacity: 0.9;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .preview::before { left: -19px; }
+        .preview::after { right: -19px; }
+
+        .preview.landscape { height: 460px; }
+        .preview.portrait { height: 560px; }
+        .preview.square { height: 480px; }
+
+        @media (max-width: 950px) {
+            .preview.landscape { height: 360px; }
+            .preview.portrait { height: 460px; }
+            .preview.square { height: 360px; }
+        }
+        @media (max-width: 600px) {
+            .preview.landscape { height: 290px; }
+            .preview.portrait { height: 380px; }
+        }
+
+        .preview canvas {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            background: #000;
+            display: block;
+        }
+
+        /* === BUTTONS & CONTROLS === */
+        .btn {
+            padding: 11px 12px;
+            border-radius: 10px;
+            border: 0;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-o { background: #FFB347; color: #000; }
+        .btn-d { background: #2d2926; color: #fff; border: 1px solid #3d3834; }
+        .btn-d.active { background: #FFB347; color: #000; border-color: #FFB347; }
+        .btn-r { background: #E85D3F; color: #fff; }
+        .row { display: flex; gap: 8px; margin-top: 10px; }
+        .row .btn { flex: 1; }
+
+        /* === UPLOAD & SAMPLE THUMBS === */
+        .drop {
+            border: 2px dashed #444;
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 12px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .drop:hover, .drop.dragover {
+            border-color: #FFB347;
+            background: rgba(255, 179, 71, 0.06);
+        }
+        .thumbs {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .thumbs button {
+            flex: 1;
+            min-width: 105px;
+            border: 2px solid #333;
+            background: #222;
+            color: #fff;
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12.5px;
+        }
+        .thumbs button.active {
+            border-color: #FFB347;
+            background: #3a2a12;
+        }
+
+        /* === ROLL FILM STRIP === */
+        .panel-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #FFB347;
+            letter-spacing: 0.5px;
+        }
+        input[type=text] {
+            width: 100%;
+            padding: 10px 12px;
+            background: #222;
+            border: 1px solid #3a3632;
+            color: #fff;
+            border-radius: 10px;
+            font-size: 13px;
+            outline: none;
+        }
+        input[type=text]:focus { border-color: #FFB347; }
+
+        .presets {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 14px 8px 16px;
+            scroll-snap-type: x mandatory;
+            background: #111;
+            border-radius: 12px;
+            border: 1px solid #2a2724;
+            margin-top: 10px;
+        }
+        .presets::-webkit-scrollbar { height: 8px; }
+        .presets::-webkit-scrollbar-thumb { background: #FFB347; border-radius: 10px; }
+
+        .preset {
+            min-width: 152px;
+            max-width: 152px;
+            scroll-snap-align: start;
+            position: relative;
+            background: #1a1a1a;
+            border: 2px solid #333;
+            padding: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            color: #fff;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .preset:hover { transform: translateY(-2px); border-color: #777; }
+        .preset::before, .preset::after {
+            content: "";
+            display: block;
+            height: 13px;
+            background: repeating-linear-gradient(to right, #fff 0 10px, transparent 10px 22px);
+            opacity: 0.85;
+        }
+        .preset b, .preset p, .preset small { display: block; padding: 0 9px; }
+        .preset b { padding-top: 6px; font-size: 12.5px; line-height: 1.3; }
+        .preset small { color: #FFB347; font-weight: 800; font-size: 10px; margin-top: 2px; }
+        .preset p { font-size: 11px; color: #bbb; margin: 4px 0 8px; line-height: 1.35; }
+        .preset .dot {
+            margin: 6px 8px;
+            width: calc(100% - 16px);
+            height: 46px;
+            border-radius: 6px;
+        }
+        .preset.active {
+            border-color: #FFB347;
+            box-shadow: 0 0 0 2px #FFB347, 0 8px 20px rgba(255, 179, 71, 0.3);
+        }
+
+        .detail {
+            background: #151312;
+            border: 1px solid #2a2724;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #ccc;
+            margin-top: 12px;
+        }
+        .detail b { color: #FFB347; }
+        .film-info {
+            margin-top: 10px;
+            background: #000;
+            border: 1px dashed #FFB347;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #ccc;
+        }
+        .film-info b { color: #FFB347; }
+
+        /* === KAMERA HP & SHUTTER BAR === */
+        .cam-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #141210;
+            border: 1px solid #3a3228;
+            padding: 12px 16px;
+            border-radius: 14px;
+            margin-top: 10px;
+        }
+        .cam-bar.active { display: flex; }
+        .shutter-btn {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: #fff;
+            border: 4px solid #FFB347;
+            box-shadow: 0 0 0 3px #000, 0 4px 16px rgba(255, 179, 71, 0.45);
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+            flex-shrink: 0;
+        }
+        .shutter-btn:active { transform: scale(0.9); background: #FFB347; }
+        .cam-mini-btn {
+            background: #282420;
+            color: #fff;
+            border: 1px solid #3f3933;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .cam-mini-btn.on { background: #FFB347; color: #000; border-color: #FFB347; }
+
+        /* === MODAL INSTALL / APK === */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 90;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: #1c1a18;
+            border: 1px solid #3d362e;
+            border-radius: 18px;
+            max-width: 480px;
+            width: 100%;
+            padding: 20px;
+            color: #eee;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+        .modal-box h3 { margin: 0 0 10px; color: #FFB347; font-size: 18px; }
+        .modal-box ol { padding-left: 18px; margin: 8px 0 14px; color: #ccc; }
+        .modal-box li { margin-bottom: 6px; }
+
+        /* === TOAST NOTIFICATION === */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #FFB347;
+            color: #000;
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 13px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 100;
+            pointer-events: none;
+        }
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <b>CUCI <span>FILM</span></b>
+        <span class="badge">KAMERA + APK</span>
+        <div style="font-size:12px;color:#aaa;margin-top:2px">Live Kamera Analog & 52 Roll Film</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-d" id="openCameraHeaderBtn" style="padding:8px 12px;font-size:12px">📸 Kamera HP</button>
+        <button class="btn btn-o" id="installAppBtn" style="padding:8px 12px;font-size:12px">📲 Install App / APK</button>
+    </div>
+</header>
+
+<div class="topbar-wrap">
+    <div class="topbar">
+        <b>ASPEK PREVIEW:</b>
+        <button class="chip" data-orient="portrait">Portrait</button>
+        <button class="chip active" data-orient="landscape">Landscape</button>
+        <button class="chip" data-orient="square">Square</button>
+        <span style="width:1px;height:20px;background:#3a3632;margin:0 4px"></span>
+        <b>KATEGORI FILM:</b>
+        <button class="chip active" data-cat="ALL">Semua (52)</button>
+        <button class="chip" data-cat="KODAK">Kodak</button>
+        <button class="chip" data-cat="FUJIFILM">Fujifilm</button>
+        <button class="chip" data-cat="CINEMA">Cinema / CineStill</button>
+        <button class="chip" data-cat="B&W">Hitam Putih (B&W)</button>
+        <button class="chip" data-cat="VINTAGE">Lomo & Vintage</button>
+    </div>
+</div>
+
+<div class="wrap" id="mainWrap">
+    <!-- KOLOM KIRI: PREVIEW FOTO & UPLOAD -->
+    <div>
+        <div class="card">
+            <div class="film-strip-header">
+                <span>◉ CUCI FILM • 35MM</span>
+                <span id="filmCounter">FRAME 01 / 52 • KODAK PORTRA 400</span>
+            </div>
+
+            <div class="preview landscape" id="mainPreview" title="Geser garis split saat Split Compare aktif">
+                <canvas id="c"></canvas>
+                <video id="camVideo" playsinline autoplay muted hidden></video>
+            </div>
+
+            <!-- KONTROL LIVE KAMERA HP -->
+            <div class="cam-bar" id="camBar">
+                <button class="cam-mini-btn" id="switchCamBtn">🔄 Balik Kamera</button>
+                <button class="shutter-btn" id="shutterBtn" title="Jepret Foto"></button>
+                <div style="display:flex;gap:6px">
+                    <button class="cam-mini-btn" id="mirrorCamBtn">🪞 Mirror</button>
+                    <button class="cam-mini-btn" id="closeCamBtn" style="background:#E85D3F;border-color:#E85D3F">✖ Tutup</button>
+                </div>
+            </div>
+
+            <div class="row">
+                <button class="btn btn-o" id="toggleCamBtn">📸 Buka Kamera HP</button>
+                <button class="btn btn-d" id="beforeBtn">👁️ Tahan: Before</button>
+                <button class="btn btn-d" id="compareBtn">🌓 Split: OFF</button>
+                <button class="btn btn-o" id="randomBtn">🎲 Acak Film</button>
+            </div>
+
+            <div class="drop" id="drop">
+                📤 <b>Klik atau Drag & Drop foto untuk dicuci di sini</b><br>
+                <span style="font-size:12px;color:#aaa">Mendukung JPG, PNG, WebP (100% diproses lokal di browser)</span>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+            </div>
+
+            <div class="thumbs">
+                <button data-photo="street" class="active">📷 Sample Jalan</button>
+                <button data-photo="portrait">📷 Sample Cafe</button>
+                <button data-photo="landscape">📷 Sample Alam</button>
+                <button data-photo="upload" id="uploadThumb" style="display:none">🖼️ Foto Kamu</button>
+            </div>
+
+            <div style="margin-top:14px">
+                <label style="font-size:12px;color:#aaa;display:block;margin-bottom:5px">Nama File Export</label>
+                <input type="text" id="fileName" value="cuci-film-analog">
+            </div>
+
+            <div class="row">
+                <button class="btn btn-r" id="dlBtn">⬇️ Download Hasil Foto (PNG)</button>
+                <button class="btn btn-d" id="resetFilmBtn">↺ Reset ke Netral</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KOLOM KANAN: PILIHAN ROLL FILM -->
+    <div>
+        <div class="card">
+            <div class="panel-title">
+                <span>🎞️ PILIH ROLL FILM ANALOG</span>
+                <span id="filteredCount" style="font-size:12px;color:#aaa">52 Roll Tersedia</span>
+            </div>
+
+            <input type="text" id="searchFilm" placeholder="Cari nama roll film (misal: Portra, Gold, Superia, CineStill, Tri-X)...">
+
+            <div class="presets" id="presets"></div>
+
+            <div class="row" style="margin-top:10px">
+                <button class="btn btn-d" id="prevFrame">◀ Prev Frame</button>
+                <button class="btn btn-d" id="nextFrame">Next Frame ▶</button>
+                <button class="btn btn-o" id="randomFrame">🎲 Acak Roll</button>
+            </div>
+
+            <div class="detail" id="detail"></div>
+
+            <div class="film-info" id="filmInfo">
+                🎞️ <b>ROLL FILM MODE:</b> Geser strip film di atas ke kanan-kiri atau gunakan tombol Prev/Next Frame untuk mencoba berbagai emulsi film analog.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast">Pesan</div>
+
+<!-- MODAL PANDUAN INSTALL APLIKASI & BUILD APK -->
+<div class="modal-backdrop" id="apkModal">
+    <div class="modal-box">
+        <h3>📲 Pasang ke HP Android (APK / PWA)</h3>
+        <p style="margin:0 0 8px;color:#bbb">Aplikasi ini sudah dilengkapi <b>Web App Manifest</b> & <b>Service Worker</b> sehingga dapat berjalan fullscreen seperti aplikasi native dan mengakses kamera HP secara langsung:</p>
+        <ol>
+            <li><b>Cara Cepat (Tanpa PC):</b> Buka halaman ini di <b>Google Chrome HP Android</b>, ketuk ikon <b>titik tiga (⋮)</b> di pojok kanan atas, lalu pilih <b>"Tambahkan ke Layar Utama" / "Install App"</b>.</li>
+            <li><b>Generate File .APK Asli (Gratis):</b> Upload file HTML ini ke hosting gratis (seperti Netlify / Vercel / GitHub Pages), lalu masukkan URL-nya ke <b>PWABuilder.com</b> &rarr; klik <b>Package for Android</b> untuk mengunduh file <code>cuci-film.apk</code> siap instal.</li>
+            <li><b>Izin Kamera:</b> Pastikan akses melalui <code>HTTPS</code> atau <code>localhost</code> agar browser HP mengizinkan akses kamera depan/belakang.</li>
+        </ol>
+        <div class="row">
+            <button class="btn btn-o" id="triggerNativeInstall" style="display:none">⚡ Install Sekarang</button>
+            <button class="btn btn-d" id="closeApkModal">Tutup Panduan</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * DATABASE 52 ROLL FILM ANALOG
+ * Setiap preset memiliki profil emulsi warna (RGB gain/offset, kontras, saturasi, fade/angkat hitam, halation, dan grain).
+ */
+const FILM_ROLLS = [
+    // --- KODAK ---
+    { id: "portra400", name: "Kodak Portra 400", brand: "KODAK", iso: "ISO 400", desc: "Warna kulit natural, pastel hangat, kontras lembut.", color: "linear-gradient(135deg,#e8b892,#d98a6c)", r: 1.04, g: 1.01, b: 0.94, contrast: 0.94, sat: 0.95, fade: 14, warm: 8, grain: 14, halation: 0 },
+    { id: "portra160", name: "Kodak Portra 160", brand: "KODAK", iso: "ISO 160", desc: "Grain sangat halus, tone lembut untuk portrait outdoor.", color: "linear-gradient(135deg,#f0cbb0,#d89d82)", r: 1.03, g: 1.01, b: 0.96, contrast: 0.92, sat: 0.90, fade: 16, warm: 6, grain: 8, halation: 0 },
+    { id: "portra800", name: "Kodak Portra 800", brand: "KODAK", iso: "ISO 800", desc: "Saturasi lebih kaya, hangat keemasan, grain klasik.", color: "linear-gradient(135deg,#e59f54,#b5653b)", r: 1.07, g: 1.01, b: 0.90, contrast: 1.04, sat: 1.12, fade: 10, warm: 12, grain: 24, halation: 0.05 },
+    { id: "gold200", name: "Kodak Gold 200", brand: "KODAK", iso: "ISO 200", desc: "Nostalgia keemasan, highlight kuning hangat & ceria.", color: "linear-gradient(135deg,#ffd166,#e07a5f)", r: 1.09, g: 1.03, b: 0.85, contrast: 1.05, sat: 1.14, fade: 10, warm: 16, grain: 16, halation: 0 },
+    { id: "colorplus200", name: "Kodak ColorPlus 200", brand: "KODAK", iso: "ISO 200", desc: "Nuansa retro 90-an, kuning-merah klasik & kontras sedang.", color: "linear-gradient(135deg,#f4a261,#e76f51)", r: 1.08, g: 1.00, b: 0.86, contrast: 1.06, sat: 1.08, fade: 12, warm: 14, grain: 18, halation: 0 },
+    { id: "ultramax400", name: "Kodak UltraMax 400", brand: "KODAK", iso: "ISO 400", desc: "Warna cerah, biru langit pekat & kontras punchy.", color: "linear-gradient(135deg,#4ea8de,#f77f00)", r: 1.05, g: 1.00, b: 1.04, contrast: 1.12, sat: 1.20, fade: 6, warm: 4, grain: 22, halation: 0 },
+    { id: "ektar100", name: "Kodak Ektar 100", brand: "KODAK", iso: "ISO 100", desc: "Saturasi ultra tinggi, kontras tajam, cocok untuk lanskap.", color: "linear-gradient(135deg,#e63946,#1d3557)", r: 1.08, g: 0.99, b: 1.02, contrast: 1.18, sat: 1.28, fade: 2, warm: 6, grain: 7, halation: 0 },
+    { id: "ektachrome100", name: "Kodak Ektachrome E100", brand: "KODAK", iso: "ISO 100", desc: "Film slide positif, warna bersih, netral agak sejuk.", color: "linear-gradient(135deg,#90e0ef,#0077b6)", r: 0.97, g: 1.01, b: 1.07, contrast: 1.14, sat: 1.12, fade: 0, warm: -6, grain: 8, halation: 0 },
+    { id: "kodachrome64", name: "Kodachrome 64", brand: "KODAK", iso: "ISO 64", desc: "Legendaris! Merah dalam, bayangan pekat & klasik.", color: "linear-gradient(135deg,#bc4749,#386641)", r: 1.07, g: 0.98, b: 0.91, contrast: 1.16, sat: 1.10, fade: 8, warm: 10, grain: 10, halation: 0 },
+    { id: "proimage100", name: "Kodak Pro Image 100", brand: "KODAK", iso: "ISO 100", desc: "Warna bersih dengan sedikit kehangatan di midtone.", color: "linear-gradient(135deg,#f2cc8f,#81b29a)", r: 1.03, g: 1.02, b: 0.94, contrast: 1.02, sat: 1.04, fade: 8, warm: 6, grain: 9, halation: 0 },
+    { id: "aerocolor", name: "Kodak Aerocolor IV", brand: "KODAK", iso: "ISO 125", desc: "Merah menyala khas film udara, kontras jernih.", color: "linear-gradient(135deg,#ff595e,#ffca3a)", r: 1.10, g: 0.99, b: 0.94, contrast: 1.10, sat: 1.16, fade: 4, warm: 7, grain: 10, halation: 0.06 },
+
+    // --- FUJIFILM ---
+    { id: "superia400", name: "Fujifilm Superia X-TRA 400", brand: "FUJIFILM", iso: "ISO 400", desc: "Shadow kehijauan khas Fuji dengan magenta lembut.", color: "linear-gradient(135deg,#52b788,#b56576)", r: 0.98, g: 1.05, b: 1.01, contrast: 1.08, sat: 1.12, fade: 10, warm: -4, grain: 20, halation: 0 },
+    { id: "c200", name: "Fujifilm C200", brand: "FUJIFILM", iso: "ISO 200", desc: "Warna segar, hijau dedaunan hidup & tone bersih.", color: "linear-gradient(135deg,#74c69d,#40916c)", r: 0.98, g: 1.05, b: 0.99, contrast: 1.04, sat: 1.10, fade: 8, warm: -2, grain: 14, halation: 0 },
+    { id: "pro400h", name: "Fujifilm Pro 400H", brand: "FUJIFILM", iso: "ISO 400", desc: "Pastel airy, highlight sejuk kebiruan-mint yang ikonik.", color: "linear-gradient(135deg,#a8dadc,#f1faee)", r: 0.96, g: 1.04, b: 1.05, contrast: 0.91, sat: 0.92, fade: 18, warm: -6, grain: 14, halation: 0 },
+    { id: "velvia50", name: "Fujifilm Velvia 50", brand: "FUJIFILM", iso: "ISO 50", desc: "Slide film ultra-vivid, magenta senja & kontras dramatis.", color: "linear-gradient(135deg,#9b5de5,#f15bb5)", r: 1.06, g: 0.96, b: 1.08, contrast: 1.24, sat: 1.35, fade: 0, warm: 2, grain: 6, halation: 0 },
+    { id: "provia100f", name: "Fujifilm Provia 100F", brand: "FUJIFILM", iso: "ISO 100", desc: "Reproduksi warna akurat, kontras seimbang & tajam.", color: "linear-gradient(135deg,#48cae4,#023e8a)", r: 0.99, g: 1.01, b: 1.04, contrast: 1.10, sat: 1.08, fade: 2, warm: -3, grain: 7, halation: 0 },
+    { id: "natura1600", name: "Fujifilm Natura 1600", brand: "FUJIFILM", iso: "ISO 1600", desc: "Low-light lembut, shadow pudar & grain bertekstur.", color: "linear-gradient(135deg,#6d597a,#b56576)", r: 1.01, g: 1.03, b: 1.02, contrast: 0.92, sat: 0.94, fade: 22, warm: 2, grain: 30, halation: 0 },
+    { id: "astia100f", name: "Fujifilm Astia 100F", brand: "FUJIFILM", iso: "ISO 100", desc: "Slide khusus portrait, transisi tonal super halus.", color: "linear-gradient(135deg,#ffccd5,#ffb3c1)", r: 1.02, g: 1.01, b: 1.00, contrast: 0.96, sat: 0.98, fade: 6, warm: 3, grain: 7, halation: 0 },
+    { id: "classicchrome", name: "Fuji Classic Chrome", brand: "FUJIFILM", iso: "SIM", desc: "Gaya dokumenter majalah, saturasi rendah, shadow dalam.", color: "linear-gradient(135deg,#6c757d,#adb5bd)", r: 0.99, g: 1.01, b: 1.02, contrast: 1.14, sat: 0.78, fade: 10, warm: -4, grain: 14, halation: 0 },
+    { id: "classicneg", name: "Fuji Classic Negative", brand: "FUJIFILM", iso: "SIM", desc: "Kontras tinggi, highlight hangat & shadow hijau-teal.", color: "linear-gradient(135deg,#2a9d8f,#e76f51)", r: 1.04, g: 1.02, b: 0.95, contrast: 1.18, sat: 0.92, fade: 8, warm: 6, grain: 16, halation: 0 },
+    { id: "eterna", name: "Fuji Eterna Cinema", brand: "FUJIFILM", iso: "SIM", desc: "Tampilan film bioskop lembut, dynamic range luas.", color: "linear-gradient(135deg,#457b9d,#a8dadc)", r: 0.97, g: 1.02, b: 1.03, contrast: 0.88, sat: 0.80, fade: 20, warm: -4, grain: 12, halation: 0 },
+    { id: "reala100", name: "Fujicolor Reala 100", brand: "FUJIFILM", iso: "ISO 100", desc: "Warna alami di bawah cahaya neon maupun matahari.", color: "linear-gradient(135deg,#80ed99,#57cc99)", r: 0.99, g: 1.04, b: 1.01, contrast: 1.03, sat: 1.05, fade: 6, warm: -2, grain: 9, halation: 0 },
+
+    // --- CINEMA & CINESTILL ---
+    { id: "cinestill800t", name: "CineStill 800T", brand: "CINEMA", iso: "ISO 800", desc: "Tungsten malam hari, tone biru-cyan & halation merah.", color: "linear-gradient(135deg,#00b4d8,#e63946)", r: 0.92, g: 1.01, b: 1.14, contrast: 1.12, sat: 1.10, fade: 8, warm: -16, grain: 22, halation: 0.35 },
+    { id: "cinestill50d", name: "CineStill 50D", brand: "CINEMA", iso: "ISO 50", desc: "Film sinema siang hari, hangat lembut & halation halus.", color: "linear-gradient(135deg,#ffd166,#ef476f)", r: 1.05, g: 1.02, b: 0.93, contrast: 1.04, sat: 1.08, fade: 8, warm: 10, grain: 8, halation: 0.22 },
+    { id: "cinestill400d", name: "CineStill 400D", brand: "CINEMA", iso: "ISO 400", desc: "Dynamic daylight sinematik dengan rona keemasan.", color: "linear-gradient(135deg,#f77f00,#fcbf49)", r: 1.06, g: 1.02, b: 0.92, contrast: 1.06, sat: 1.12, fade: 10, warm: 11, grain: 16, halation: 0.25 },
+    { id: "vision3_500t", name: "Kodak Vision3 500T", brand: "CINEMA", iso: "ISO 500", desc: "Emulsi film Hollywood malam hari, biru dalam & kontras.", color: "linear-gradient(135deg,#1d3557,#457b9d)", r: 0.93, g: 1.00, b: 1.12, contrast: 1.10, sat: 1.02, fade: 12, warm: -14, grain: 20, halation: 0.12 },
+    { id: "vision3_250d", name: "Kodak Vision3 250D", brand: "CINEMA", iso: "ISO 250", desc: "Standar sinema outdoor, kulit hangat & shadow kaya.", color: "linear-gradient(135deg,#dda15e,#bc6c25)", r: 1.05, g: 1.02, b: 0.93, contrast: 1.05, sat: 1.06, fade: 10, warm: 9, grain: 14, halation: 0.08 },
+    { id: "amber800", name: "Reflx Lab 800T", brand: "CINEMA", iso: "ISO 800", desc: "Neon malam kontras tinggi dengan pijar merah dramatis.", color: "linear-gradient(135deg,#3a0ca3,#f72585)", r: 0.94, g: 0.99, b: 1.15, contrast: 1.16, sat: 1.15, fade: 6, warm: -15, grain: 24, halation: 0.40 },
+    { id: "phoenix200", name: "Harman Phoenix 200", brand: "CINEMA", iso: "ISO 200", desc: "Eksperimental kontras tinggi, merah menyala & halation.", color: "linear-gradient(135deg,#d00000,#ffba08)", r: 1.14, g: 0.97, b: 0.88, contrast: 1.24, sat: 1.25, fade: 4, warm: 14, grain: 26, halation: 0.30 },
+    { id: "tealorange", name: "Blockbuster Teal & Orange", brand: "CINEMA", iso: "CINE", desc: "Grading sinema modern, kulit hangat & bayangan teal.", color: "linear-gradient(135deg,#006d77,#e29578)", r: 1.06, g: 1.01, b: 0.96, contrast: 1.15, sat: 1.14, fade: 8, warm: 6, grain: 14, halation: 0.10 },
+
+    // --- BLACK & WHITE (HITAM PUTIH) ---
+    { id: "trix400", name: "Kodak Tri-X 400", brand: "B&W", iso: "ISO 400", desc: "Ikon foto jurnalistik, kontras tinggi & grain tegas.", color: "linear-gradient(135deg,#111,#888)", r: 1.05, g: 1.00, b: 0.95, contrast: 1.26, sat: 0, fade: 8, warm: 0, grain: 26, halation: 0, bw: true },
+    { id: "hp5plus", name: "Ilford HP5 Plus 400", brand: "B&W", iso: "ISO 400", desc: "Tonal luas, kontras klasik & fleksibel untuk street.", color: "linear-gradient(135deg,#2b2d42,#8d99ae)", r: 1.00, g: 1.02, b: 0.98, contrast: 1.14, sat: 0, fade: 12, warm: 0, grain: 22, halation: 0, bw: true },
+    { id: "delta3200", name: "Ilford Delta 3200", brand: "B&W", iso: "ISO 3200", desc: "Grain kasar dramatis, shadow lembut ala film dokumenter.", color: "linear-gradient(135deg,#333,#aaa)", r: 1.00, g: 1.00, b: 1.00, contrast: 1.18, sat: 0, fade: 18, warm: 0, grain: 42, halation: 0, bw: true },
+    { id: "tmax100", name: "Kodak T-Max 100", brand: "B&W", iso: "ISO 100", desc: "Hitam putih modern ultra-halus dengan gradasi detail.", color: "linear-gradient(135deg,#000,#ccc)", r: 0.98, g: 1.02, b: 1.00, contrast: 1.16, sat: 0, fade: 4, warm: 0, grain: 8, halation: 0, bw: true },
+    { id: "acros100", name: "Fuji Neopan Acros 100", brand: "B&W", iso: "ISO 100", desc: "Hitam pekat, highlight berkilau & grain nyaris tak terlihat.", color: "linear-gradient(135deg,#14213d,#e5e5e5)", r: 0.96, g: 1.02, b: 1.02, contrast: 1.22, sat: 0, fade: 2, warm: 0, grain: 7, halation: 0, bw: true },
+    { id: "panf50", name: "Ilford Pan F Plus 50", brand: "B&W", iso: "ISO 50", desc: "Kontras tajam & tekstur halus untuk arsitektur/studio.", color: "linear-gradient(135deg,#222,#ddd)", r: 1.02, g: 1.00, b: 0.98, contrast: 1.24, sat: 0, fade: 2, warm: 0, grain: 6, halation: 0, bw: true },
+    { id: "doublex", name: "Kodak Double-X 5222", brand: "B&W", iso: "ISO 250", desc: "Film sinema B&W klasik (Oppenheimer / Casino Royale).", color: "linear-gradient(135deg,#1b1b1b,#9e9e9e)", r: 1.04, g: 1.01, b: 0.95, contrast: 1.28, sat: 0, fade: 10, warm: 0, grain: 24, halation: 0, bw: true },
+    { id: "agfaapx400", name: "AgfaPhoto APX 400", brand: "B&W", iso: "ISO 400", desc: "Midtone abu-abu perak yang kaya & kontras sedang.", color: "linear-gradient(135deg,#3d405b,#f4f1de)", r: 1.00, g: 1.00, b: 1.00, contrast: 1.12, sat: 0, fade: 14, warm: 0, grain: 24, halation: 0, bw: true },
+    { id: "fomapan200", name: "Fomapan 200 Creative", brand: "B&W", iso: "ISO 200", desc: "Karakter vintage Eropa Timur dengan kontras artistik.", color: "linear-gradient(135deg,#2f2f2f,#b5b5b5)", r: 1.03, g: 0.99, b: 0.98, contrast: 1.20, sat: 0, fade: 15, warm: 0, grain: 25, halation: 0, bw: true },
+    { id: "xp2super", name: "Ilford XP2 Super 400", brand: "B&W", iso: "ISO 400", desc: "B&W proses C-41 dengan highlight lembut & shadow bersih.", color: "linear-gradient(135deg,#4a4e69,#c9ada7)", r: 1.02, g: 1.00, b: 0.98, contrast: 1.08, sat: 0, fade: 10, warm: 0, grain: 14, halation: 0, bw: true },
+
+    // --- LOMO & VINTAGE ---
+    { id: "agfavista200", name: "Agfa Vista Plus 200", brand: "VINTAGE", iso: "ISO 200", desc: "Merah pop ceria, warna kontras & nuansa liburan klasik.", color: "linear-gradient(135deg,#ff4d6d,#ffbe0b)", r: 1.10, g: 1.00, b: 0.95, contrast: 1.12, sat: 1.22, fade: 8, warm: 8, grain: 18, halation: 0 },
+    { id: "lomochrome_purple", name: "LomoChrome Purple", brand: "VINTAGE", iso: "ISO 400", desc: "Mengubah hijau dedaunan menjadi ungu-magenta psikedelik!", color: "linear-gradient(135deg,#7209b7,#f72585)", r: 1.14, g: 0.82, b: 1.16, contrast: 1.12, sat: 1.20, fade: 8, warm: 0, grain: 20, halation: 0, swapPurple: true },
+    { id: "lomochrome_metropolis", name: "LomoChrome Metropolis", brand: "VINTAGE", iso: "ISO 400", desc: "Desaturasi urban gritty, kontras tinggi & tone zaitun.", color: "linear-gradient(135deg,#588157,#a3b18a)", r: 1.02, g: 1.03, b: 0.90, contrast: 1.22, sat: 0.68, fade: 12, warm: 6, grain: 24, halation: 0 },
+    { id: "lomo800", name: "Lomography Color 800", brand: "VINTAGE", iso: "ISO 800", desc: "Warna tebal, kontras kuat & grain ekspresif.", color: "linear-gradient(135deg,#fb5607,#3a86ff)", r: 1.07, g: 1.01, b: 1.02, contrast: 1.15, sat: 1.24, fade: 8, warm: 8, grain: 26, halation: 0.08 },
+    { id: "polaroid600", name: "Polaroid 600 Instant", brand: "VINTAGE", iso: "ISO 640", desc: "Shadow pudar kehijauan-krem dengan nostalgia instan.", color: "linear-gradient(135deg,#ccd5ae,#faedcd)", r: 1.03, g: 1.04, b: 0.91, contrast: 0.90, sat: 0.88, fade: 26, warm: 10, grain: 20, halation: 0 },
+    { id: "instaxmini", name: "Fujifilm Instax Mini", brand: "VINTAGE", iso: "ISO 800", desc: "Kontras cetak instan, highlight cerah & bayangan sejuk.", color: "linear-gradient(135deg,#bde0fe,#ffc8dd)", r: 0.98, g: 1.02, b: 1.06, contrast: 1.14, sat: 1.06, fade: 14, warm: -4, grain: 14, halation: 0 },
+    { id: "expired90s", name: "Expired Film 1998", brand: "VINTAGE", iso: "EXP", desc: "Roll film kadaluarsa! Shadow magenta-hijau & fade kuat.", color: "linear-gradient(135deg,#b5838d,#6d6875)", r: 1.06, g: 0.97, b: 1.02, contrast: 0.86, sat: 0.84, fade: 30, warm: 12, grain: 32, halation: 0.12 },
+    { id: "crossprocess", name: "Cross Process E-6/C-41", brand: "VINTAGE", iso: "X-PRO", desc: "Cuci silang: highlight kuning-hijau, shadow biru pekat.", color: "linear-gradient(135deg,#b5e48c,#184e77)", r: 0.96, g: 1.08, b: 1.06, contrast: 1.22, sat: 1.25, fade: 6, warm: -6, grain: 20, halation: 0 },
+    { id: "redscale", name: "Lomo Redscale XR", brand: "VINTAGE", iso: "ISO 200", desc: "Ekspos dari balik film: dominasi merah-oranye apokaliptik.", color: "linear-gradient(135deg,#9b2226,#ee9b00)", r: 1.32, g: 0.86, b: 0.55, contrast: 1.18, sat: 1.15, fade: 10, warm: 30, grain: 24, halation: 0.20 },
+    { id: "disposable", name: "Disposable Camera Fun", brand: "VINTAGE", iso: "ISO 400", desc: "Kamera sekali pakai dengan flash, hangat & kasual.", color: "linear-gradient(135deg,#ffb703,#219ebc)", r: 1.06, g: 1.03, b: 0.92, contrast: 1.08, sat: 1.14, fade: 16, warm: 12, grain: 24, halation: 0.05 },
+    { id: "sepiatone", name: "Vintage Sepia 1920", brand: "VINTAGE", iso: "ARC", desc: "Cetakan arsip antik kecokelatan hangat & lembut.", color: "linear-gradient(135deg,#7f5539,#ddb892)", r: 1.12, g: 0.98, b: 0.80, contrast: 1.10, sat: 0.35, fade: 18, warm: 22, grain: 28, halation: 0, bw: true, sepia: true },
+    { id: "neutral", name: "Original / Netral (Tanpa Film)", brand: "KODAK", iso: "RAW", desc: "Foto asli tanpa simulasi emulsi roll film.", color: "linear-gradient(135deg,#666,#999)", r: 1, g: 1, b: 1, contrast: 1, sat: 1, fade: 0, warm: 0, grain: 0, halation: 0 }
+];
+
+// === STATE APLIKASI ===
+const state = {
+    currentPhotoKey: "street",
+    activeFilmId: "portra400",
+    activeCategory: "ALL",
+    searchQuery: "",
+    isHoldingBefore: false,
+    splitCompare: false,
+    splitPos: 0.5,
+    cameraActive: false,
+    facingMode: "environment",
+    mirrorCamera: false,
+    camStream: null,
+    camAnimId: null,
+    sourceCanvas: document.createElement("canvas"),
+    processedCanvas: document.createElement("canvas")
+};
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const camVideo = document.getElementById("camVideo");
+let uploadedImageURL = null;
+
+// === GENERATOR GAMBAR SAMPEL SVG ===
+function generateSampleImage(type) {
+    return new Promise((resolve) => {
+        const w = 1200;
+        const h = 800;
+        let svg = "";
+
+        if (type === "street") {
+            svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1200 800">
+                <defs>
+                    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1b3b6f"/>
+                        <stop offset="55%" stop-color="#f4a261"/>
+                        <stop offset="100%" stop-color="#e76f51"/>
+                    </linearGradient>
+                    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2b2d42"/>
+                        <stop offset="100%" stop-color="#14151f"/>
+                    </linearGradient>
+                </defs>
+                <rect width="1200" height="520" fill="url(#sky)"/>
+                <circle cx="620" cy="410" r="95" fill="#fff3b0" opacity="0.9"/>
+                <rect x="0" y="510" width="1200" height="290" fill="url(#road)"/>
+                <!-- Bangunan kiri & kanan -->
+                <rect x="40" y="180" width="240" height="340" fill="#264653"/>
+                <rect x="290" y="250" width="170" height="270" fill="#2a9d8f"/>
+                <rect x="760" y="210" width="190" height="310" fill="#3d405b"/>
+                <rect x="960" y="140" width="210" height="380" fill="#1d3557"/>
+                <!-- Lampu Neon & Jendela -->
+                <rect x="80" y="230" width="160" height="36" rx="6" fill="#ff595e"/>
+                <text x="160" y="255" font-family="sans-serif" font-weight="bold" font-size="22" fill="#fff" text-anchor="middle">KEDAI KOPI</text>
+                <rect x="790" y="270" width="130" height="32" rx="6" fill="#ffca3a"/>
+                <text x="855" y="292" font-family="sans-serif" font-weight="bold" font-size="18" fill="#111" text-anchor="middle">CUCI FILM</text>
+                <!-- Marka Jalan -->
+                <polygon points="585,510 615,510 650,800 550,800" fill="#f8f9fa" opacity="0.65"/>
+                <!-- Lampu Jalan -->
+                <line x1="450" y1="510" x2="450" y2="260" stroke="#111" stroke-width="8"/>
+                <circle cx="450" cy="255" r="18" fill="#fff"/>
+                <line x1="750" y1="510" x2="750" y2="260" stroke="#111" stroke-width="8"/>
+                <circle cx="750" cy="255" r="18" fill="#fff"/>
+                <!-- Siluet Pejalan Kaki -->
+                <circle cx="510" cy="495" r="16" fill="#111"/>
+                <rect x="496" y="512" width="28" height="65" rx="8" fill="#111"/>
+            </svg>`;
+        } else if (type === "portrait") {
+            svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1200 800">
+                <defs>
+                    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#d4a373"/>
+                        <stop offset="100%" stop-color="#faedcd"/>
+                    </linearGradient>
+                </defs>
+                <rect width="1200" height="800" fill="url(#wall)"/>
+                <!-- Jendela Cafe -->
+                <rect x="90" y="90" width="420" height="460" rx="12" fill="#a8dadc" stroke="#6c584c" stroke-width="14"/>
+                <line x1="300" y1="90" x2="300" y2="550" stroke="#6c584c" stroke-width="10"/>
+                <line x1="90" y1="320" x2="510" y2="320" stroke="#6c584c" stroke-width="10"/>
+                <!-- Tanaman Hijau -->
+                <ellipse cx="180" cy="540" rx="70" ry="90" fill="#386641"/>
+                <ellipse cx="230" cy="510" rx="60" ry="85" fill="#6a994e"/>
+                <rect x="165" y="590" width="80" height="90" rx="8" fill="#bc6c25"/>
+                <!-- Subjek Portrait (Ilustrasi Hangat) -->
+                <circle cx="740" cy="310" r="95" fill="#f2c6a0"/>
+                <path d="M645,300 Q740,170 835,300 Q845,390 815,420 Q740,380 665,420 Q635,390 645,300 Z" fill="#2b2d42"/>
+                <circle cx="740" cy="325" r="78" fill="#f4cbb2"/>
+                <!-- Mata & Senyum -->
+                <circle cx="712" cy="315" r="7" fill="#222"/>
+                <circle cx="768" cy="315" r="7" fill="#222"/>
+                <path d="M718,355 Q740,375 762,355" stroke="#c96a5b" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <!-- Baju -->
+                <path d="M580,680 Q610,450 740,450 Q870,450 900,680 Z" fill="#e07a5f"/>
+                <!-- Meja & Cangkir Kopi -->
+                <rect x="0" y="670" width="1200" height="130" fill="#7f5539"/>
+                <rect x="460" y="615" width="75" height="55" rx="8" fill="#fff"/>
+                <ellipse cx="497" cy="615" rx="37" ry="10" fill="#6f4e37"/>
+            </svg>`;
+        } else {
+            svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1200 800">
+                <defs>
+                    <linearGradient id="lsky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#3a86ff"/>
+                        <stop offset="65%" stop-color="#90e0ef"/>
+                        <stop offset="100%" stop-color="#ffd166"/>
+                    </linearGradient>
+                </defs>
+                <rect width="1200" height="500" fill="url(#lsky)"/>
+                <circle cx="920" cy="170" r="65" fill="#fff3b0"/>
+                <!-- Pegunungan -->
+                <polygon points="0,480 280,210 560,480" fill="#457b9d"/>
+                <polygon points="280,210 215,275 265,290 295,265 340,285" fill="#f1faee"/>
+                <polygon points="360,480 680,180 1020,480" fill="#1d3557"/>
+                <polygon points="680,180 610,250 660,265 700,240 755,260" fill="#f1faee"/>
+                <polygon points="780,480 1050,250 1200,480" fill="#2a9d8f"/>
+                <!-- Danau -->
+                <rect x="0" y="480" width="1200" height="150" fill="#48cae4"/>
+                <!-- Padang Rumput & Bunga -->
+                <rect x="0" y="610" width="1200" height="190" fill="#52b788"/>
+                <path d="M0,660 Q400,620 800,670 T1200,650 L1200,800 L0,800 Z" fill="#2d6a4f"/>
+                <circle cx="220" cy="700" r="8" fill="#ff595e"/>
+                <circle cx="260" cy="720" r="7" fill="#ffca3a"/>
+                <circle cx="880" cy="690" r="9" fill="#ff595e"/>
+                <circle cx="930" cy="730" r="7" fill="#ffca3a"/>
+            </svg>`;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+            state.sourceCanvas.width = w;
+            state.sourceCanvas.height = h;
+            const sctx = state.sourceCanvas.getContext("2d");
+            sctx.drawImage(img, 0, 0, w, h);
+            resolve();
+        };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+}
+
+// === PROSES EMULSI ROLL FILM PADA PIXEL ===
+function processFilmEmulsion() {
+    const w = state.sourceCanvas.width;
+    const h = state.sourceCanvas.height;
+    if (!w || !h) return;
+
+    state.processedCanvas.width = w;
+    state.processedCanvas.height = h;
+    const pctx = state.processedCanvas.getContext("2d");
+    pctx.drawImage(state.sourceCanvas, 0, 0);
+
+    const film = FILM_ROLLS.find(f => f.id === state.activeFilmId) || FILM_ROLLS[0];
+    if (film.id === "neutral") return;
+
+    const imgData = pctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    const contrast = film.contrast;
+    const sat = film.sat;
+    const fade = film.fade;
+    const warm = film.warm;
+    const grainAmt = film.grain;
+    const halation = film.halation || 0;
+    const isLiveCam = state.cameraActive;
+    const step = isLiveCam ? 4 : 4;
+
+    for (let i = 0; i < data.length; i += step) {
+        let r = data[i];
+        let g = data[i + 1];
+        let b = data[i + 2];
+
+        // 1. LomoChrome Purple channel shift
+        if (film.swapPurple) {
+            const origG = g;
+            g = g * 0.68 + b * 0.25;
+            b = b * 0.78 + origG * 0.32;
+        }
+
+        // 2. Emulsi RGB Gain & Warmth
+        r = r * film.r + warm * 0.8;
+        g = g * film.g + warm * 0.15;
+        b = b * film.b - warm * 0.8;
+
+        // 3. Contrast kurva S lembut
+        r = (r - 128) * contrast + 128;
+        g = (g - 128) * contrast + 128;
+        b = (b - 128) * contrast + 128;
+
+        // 4. Saturation / Black & White
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (film.bw) {
+            if (film.sepia) {
+                r = lum * 1.08 + 14;
+                g = lum * 0.96 + 6;
+                b = lum * 0.80 - 6;
+            } else {
+                r = g = b = lum;
+            }
+        } else {
+            r = lum + (r - lum) * sat;
+            g = lum + (g - lum) * sat;
+            b = lum + (b - lum) * sat;
+        }
+
+        // 5. Film Fade (angkat shadow hitam ala cetakan analog)
+        if (fade > 0) {
+            r = r * (1 - fade / 255) + fade;
+            g = g * (1 - fade / 255) + fade * 0.98;
+            b = b * (1 - fade / 255) + fade * 0.95;
+        }
+
+        // 6. Halation highlight merah-oranye khas CineStill
+        if (halation > 0 && lum > 205) {
+            const boost = ((lum - 205) / 50) * halation * 55;
+            r += boost;
+            g += boost * 0.25;
+        }
+
+        // 7. Film Grain organik
+        if (grainAmt > 0) {
+            const noise = (Math.random() - 0.5) * grainAmt * (isLiveCam ? 1.1 : 1.4);
+            r += noise;
+            g += noise;
+            b += noise;
+        }
+
+        data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+
+    pctx.putImageData(imgData, 0, 0);
+}
+
+// === RENDER KE PREVIEW CANVAS ===
+function renderPreview() {
+    const w = state.sourceCanvas.width;
+    const h = state.sourceCanvas.height;
+    if (!w || !h) return;
+
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.isHoldingBefore) {
+        ctx.drawImage(state.sourceCanvas, 0, 0);
+        drawBadgeLabel("BEFORE (ASLI)", 24, 38);
+        return;
+    }
+
+    if (state.splitCompare) {
+        const splitX = Math.floor(w * state.splitPos);
+        // Kiri: Before
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, splitX, h);
+        ctx.clip();
+        ctx.drawImage(state.sourceCanvas, 0, 0);
+        ctx.restore();
+
+        // Kanan: After (Roll Film)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(splitX, 0, w - splitX, h);
+        ctx.clip();
+        ctx.drawImage(state.processedCanvas, 0, 0);
+        ctx.restore();
+
+        // Garis pembatas split
+        ctx.strokeStyle = "#FFB347";
+        ctx.lineWidth = Math.max(3, w * 0.003);
+        ctx.beginPath();
+        ctx.moveTo(splitX, 0);
+        ctx.lineTo(splitX, h);
+        ctx.stroke();
+
+        // Lingkaran handle di tengah
+        ctx.fillStyle = "#FFB347";
+        ctx.beginPath();
+        ctx.arc(splitX, h / 2, Math.max(14, w * 0.015), 0, Math.PI * 2);
+        ctx.fill();
+
+        drawBadgeLabel("BEFORE", 24, 38);
+        drawBadgeLabel("FILM ROLL", w - 135, 38);
+    } else {
+        ctx.drawImage(state.processedCanvas, 0, 0);
+    }
+}
+
+function drawBadgeLabel(text, x, y) {
+    ctx.save();
+    ctx.font = "bold 16px Inter, sans-serif";
+    const metrics = ctx.measureText(text);
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.beginPath();
+    ctx.roundRect(x - 10, y - 20, metrics.width + 20, 28, 6);
+    ctx.fill();
+    ctx.fillStyle = "#FFB347";
+    ctx.fillText(text, x, y);
+    ctx.restore();
+}
+
+function applyAndRender() {
+    processFilmEmulsion();
+    renderPreview();
+    updateFilmUI();
+}
+
+// === FITUR LIVE KAMERA HP ===
+async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("⚠️ Browser tidak mendukung akses kamera atau butuh HTTPS");
+        return;
+    }
+    stopCameraStreamOnly();
+    try {
+        const constraints = {
+            audio: false,
+            video: {
+                facingMode: { ideal: state.facingMode },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        state.camStream = stream;
+        camVideo.srcObject = stream;
+        await camVideo.play();
+
+        state.cameraActive = true;
+        state.mirrorCamera = (state.facingMode === "user");
+        document.getElementById("mirrorCamBtn").classList.toggle("on", state.mirrorCamera);
+        document.getElementById("camBar").classList.add("active");
+        document.getElementById("toggleCamBtn").textContent = "⏹️ Matikan Kamera";
+        document.getElementById("openCameraHeaderBtn").textContent = "🔴 Live Cam";
+
+        showToast(`📸 Kamera ${state.facingMode === "user" ? "Depan" : "Belakang"} Aktif!`);
+        cameraLoop();
+    } catch (err) {
+        console.error(err);
+        showToast("⚠️ Izin kamera ditolak atau kamera sedang dipakai aplikasi lain");
+    }
+}
+
+function stopCameraStreamOnly() {
+    if (state.camAnimId) {
+        cancelAnimationFrame(state.camAnimId);
+        state.camAnimId = null;
+    }
+    if (state.camStream) {
+        state.camStream.getTracks().forEach(track => track.stop());
+        state.camStream = null;
+    }
+}
+
+function stopCamera() {
+    stopCameraStreamOnly();
+    state.cameraActive = false;
+    document.getElementById("camBar").classList.remove("active");
+    document.getElementById("toggleCamBtn").textContent = "📸 Buka Kamera HP";
+    document.getElementById("openCameraHeaderBtn").textContent = "📸 Kamera HP";
+    applyAndRender();
+}
+
+function cameraLoop() {
+    if (!state.cameraActive) return;
+    if (camVideo.readyState >= 2) {
+        // Resolusi preview live kamera dioptimalkan (max 720px) agar 30-60 FPS lancar di HP
+        const vw = camVideo.videoWidth || 640;
+        const vh = camVideo.videoHeight || 480;
+        const scale = Math.min(1, 720 / Math.max(vw, vh));
+        const targetW = Math.round(vw * scale);
+        const targetH = Math.round(vh * scale);
+
+        state.sourceCanvas.width = targetW;
+        state.sourceCanvas.height = targetH;
+        const sctx = state.sourceCanvas.getContext("2d");
+
+        sctx.save();
+        if (state.mirrorCamera) {
+            sctx.translate(targetW, 0);
+            sctx.scale(-1, 1);
+        }
+        sctx.drawImage(camVideo, 0, 0, targetW, targetH);
+        sctx.restore();
+
+        processFilmEmulsion();
+        renderPreview();
+    }
+    state.camAnimId = requestAnimationFrame(cameraLoop);
+}
+
+function captureCameraPhoto() {
+    if (!state.cameraActive || camVideo.readyState < 2) return;
+
+    // Efek flash layar singkat
+    const flash = document.createElement("div");
+    flash.style.cssText = "position:fixed;inset:0;background:#fff;z-index:999;pointer-events:none;opacity:0.9;transition:opacity 0.25s";
+    document.body.appendChild(flash);
+    requestAnimationFrame(() => { flash.style.opacity = "0"; });
+    setTimeout(() => flash.remove(), 280);
+
+    // Tangkap resolusi penuh dari sensor kamera
+    const fullW = camVideo.videoWidth;
+    const fullH = camVideo.videoHeight;
+    const snapCanvas = document.createElement("canvas");
+    snapCanvas.width = fullW;
+    snapCanvas.height = fullH;
+    const snapCtx = snapCanvas.getContext("2d");
+
+    snapCtx.save();
+    if (state.mirrorCamera) {
+        snapCtx.translate(fullW, 0);
+        snapCtx.scale(-1, 1);
+    }
+    snapCtx.drawImage(camVideo, 0, 0, fullW, fullH);
+    snapCtx.restore();
+
+    uploadedImageURL = snapCanvas.toDataURL("image/png");
+    stopCamera();
+
+    loadImageToCanvas(uploadedImageURL, () => {
+        const upBtn = document.getElementById("uploadThumb");
+        upBtn.textContent = "📸 Hasil Jepretan";
+        upBtn.style.display = "inline-block";
+        setActiveThumb("upload");
+        const film = FILM_ROLLS.find(f => f.id === state.activeFilmId) || FILM_ROLLS[0];
+        document.getElementById("fileName").value = `jepret-${film.id}`;
+        showToast("🎞️ Cekrek! Foto berhasil masuk ke roll film!");
+    });
+}
+
+// === FILTER & RENDER DAFTAR ROLL FILM ===
+function getFilteredRolls() {
+    const q = state.searchQuery.trim().toLowerCase();
+    return FILM_ROLLS.filter(film => {
+        const matchCat = state.activeCategory === "ALL" || film.brand === state.activeCategory;
+        const matchSearch = !q ||
+            film.name.toLowerCase().includes(q) ||
+            film.brand.toLowerCase().includes(q) ||
+            film.desc.toLowerCase().includes(q) ||
+            film.iso.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+    });
+}
+
+function renderFilmList() {
+    const container = document.getElementById("presets");
+    const list = getFilteredRolls();
+    document.getElementById("filteredCount").textContent = `${list.length} Roll Tersedia`;
+
+    if (list.length === 0) {
+        container.innerHTML = `<div style="padding:20px;color:#aaa;font-size:13px">Tidak ada roll film yang cocok dengan pencarian "${state.searchQuery}".</div>`;
+        return;
+    }
+
+    container.innerHTML = list.map(film => {
+        const isActive = film.id === state.activeFilmId ? "active" : "";
+        return `
+            <button class="preset ${isActive}" data-id="${film.id}">
+                <div class="dot" style="background:${film.color}"></div>
+                <small>${film.brand} • ${film.iso}</small>
+                <b>${film.name}</b>
+                <p>${film.desc}</p>
+            </button>
+        `;
+    }).join("");
+
+    container.querySelectorAll(".preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+            selectFilm(btn.dataset.id, false);
+        });
+    });
+}
+
+function selectFilm(id, scrollIntoView = true) {
+    state.activeFilmId = id;
+    renderFilmList();
+    applyAndRender();
+
+    if (scrollIntoView) {
+        const activeEl = document.querySelector(`.preset[data-id="${id}"]`);
+        if (activeEl) {
+            activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+    }
+}
+
+function updateFilmUI() {
+    const idx = FILM_ROLLS.findIndex(f => f.id === state.activeFilmId);
+    const film = FILM_ROLLS[idx] || FILM_ROLLS[0];
+    const frameNum = String(idx + 1).padStart(2, "0");
+    const totalNum = String(FILM_ROLLS.length).padStart(2, "0");
+
+    document.getElementById("filmCounter").textContent = `FRAME ${frameNum} / ${totalNum} • ${film.name.toUpperCase()}`;
+    document.getElementById("detail").innerHTML = `
+        <b>${film.name}</b> (${film.brand} • ${film.iso})<br>
+        ${film.desc}<br>
+        <span style="font-size:11.5px;color:#888;display:inline-block;margin-top:4px">
+            Karakteristik: Kontras ${Math.round(film.contrast * 100)}% • Saturasi ${Math.round(film.sat * 100)}% • Grain ${film.grain}% ${film.halation > 0 ? "• Halation Aktif" : ""}
+        </span>
+    `;
+}
+
+// === TOAST HELPER ===
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// === EVENT LISTENERS ===
+// 1. Orientasi Preview
+document.querySelectorAll("[data-orient]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-orient]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const prev = document.getElementById("mainPreview");
+        prev.classList.remove("portrait", "landscape", "square");
+        prev.classList.add(btn.dataset.orient);
+    });
+});
+
+// 2. Filter Kategori Film
+document.querySelectorAll("[data-cat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-cat]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeCategory = btn.dataset.cat;
+        renderFilmList();
+    });
+});
+
+// 3. Pencarian Roll Film
+document.getElementById("searchFilm").addEventListener("input", (e) => {
+    state.searchQuery = e.target.value;
+    renderFilmList();
+});
+
+// 4. Navigasi Frame (Prev / Next / Random)
+function stepFrame(delta) {
+    const list = getFilteredRolls();
+    if (!list.length) return;
+    let idx = list.findIndex(f => f.id === state.activeFilmId);
+    idx = (idx + delta + list.length) % list.length;
+    selectFilm(list[idx].id, true);
+}
+
+function pickRandomFilm() {
+    const pool = FILM_ROLLS.filter(f => f.id !== "neutral" && f.id !== state.activeFilmId);
+    const random = pool[Math.floor(Math.random() * pool.length)];
+    state.activeCategory = "ALL";
+    state.searchQuery = "";
+    document.getElementById("searchFilm").value = "";
+    document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === "ALL"));
+    selectFilm(random.id, true);
+    showToast(`🎲 Memasang roll: ${random.name}`);
+}
+
+document.getElementById("prevFrame").addEventListener("click", () => stepFrame(-1));
+document.getElementById("nextFrame").addEventListener("click", () => stepFrame(1));
+document.getElementById("randomFrame").addEventListener("click", pickRandomFilm);
+document.getElementById("randomBtn").addEventListener("click", pickRandomFilm);
+document.getElementById("resetFilmBtn").addEventListener("click", () => {
+    selectFilm("neutral", true);
+    showToast("↺ Foto dikembalikan ke warna netral");
+});
+
+// 5. Tahan Before & Split Compare
+const beforeBtn = document.getElementById("beforeBtn");
+const startBefore = () => { state.isHoldingBefore = true; renderPreview(); };
+const endBefore = () => { state.isHoldingBefore = false; renderPreview(); };
+beforeBtn.addEventListener("mousedown", startBefore);
+beforeBtn.addEventListener("mouseup", endBefore);
+beforeBtn.addEventListener("mouseleave", endBefore);
+beforeBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startBefore(); });
+beforeBtn.addEventListener("touchend", endBefore);
+
+const compareBtn = document.getElementById("compareBtn");
+compareBtn.addEventListener("click", () => {
+    state.splitCompare = !state.splitCompare;
+    compareBtn.classList.toggle("active", state.splitCompare);
+    compareBtn.textContent = `🌓 Split: ${state.splitCompare ? "ON" : "OFF"}`;
+    renderPreview();
+    if (state.splitCompare) showToast("Geser garis kuning di foto untuk membandingkan");
+});
+
+// Event Tombol Kamera HP
+document.getElementById("toggleCamBtn").addEventListener("click", () => {
+    if (state.cameraActive) stopCamera(); else startCamera();
+});
+document.getElementById("openCameraHeaderBtn").addEventListener("click", () => {
+    if (state.cameraActive) stopCamera(); else startCamera();
+});
+document.getElementById("closeCamBtn").addEventListener("click", stopCamera);
+document.getElementById("switchCamBtn").addEventListener("click", () => {
+    state.facingMode = (state.facingMode === "environment") ? "user" : "environment";
+    startCamera();
+});
+document.getElementById("mirrorCamBtn").addEventListener("click", () => {
+    state.mirrorCamera = !state.mirrorCamera;
+    document.getElementById("mirrorCamBtn").classList.toggle("on", state.mirrorCamera);
+});
+document.getElementById("shutterBtn").addEventListener("click", captureCameraPhoto);
+
+// Modal Install App / Panduan APK
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById("triggerNativeInstall").style.display = "block";
+});
+document.getElementById("installAppBtn").addEventListener("click", () => {
+    document.getElementById("apkModal").classList.add("open");
+});
+document.getElementById("closeApkModal").addEventListener("click", () => {
+    document.getElementById("apkModal").classList.remove("open");
+});
+document.getElementById("triggerNativeInstall").addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+        showToast("📲 Menginstal Cuci Film ke HP...");
+        document.getElementById("apkModal").classList.remove("open");
+    }
+    deferredInstallPrompt = null;
+});
+
+// Daftarkan Dynamic Web App Manifest agar siap di-install sebagai PWA / APK
+(function setupPWAManifest() {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f0e0d"/><circle cx="256" cy="256" r="150" fill="none" stroke="#FFB347" stroke-width="36"/><circle cx="256" cy="256" r="65" fill="#E85D3F"/></svg>`;
+    const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+    const manifest = {
+        name: "Cuci Film — Kamera & Roll Film Analog",
+        short_name: "Cuci Film",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f0e0d",
+        theme_color: "#0f0e0d",
+        orientation: "portrait",
+        icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+})();
+
+// 6. Interaksi Geser Garis Split Compare
+const previewEl = document.getElementById("mainPreview");
+let isDraggingSplit = false;
+
+function updateSplitFromEvent(clientX) {
+    if (!state.splitCompare) return;
+    const rect = previewEl.getBoundingClientRect();
+    const ratio = (clientX - rect.left) / rect.width;
+    state.splitPos = Math.max(0.05, Math.min(0.95, ratio));
+    renderPreview();
+}
+
+previewEl.addEventListener("mousedown", (e) => {
+    if (!state.splitCompare) return;
+    isDraggingSplit = true;
+    updateSplitFromEvent(e.clientX);
+});
+window.addEventListener("mousemove", (e) => {
+    if (isDraggingSplit) updateSplitFromEvent(e.clientX);
+});
+window.addEventListener("mouseup", () => { isDraggingSplit = false; });
+
+previewEl.addEventListener("touchstart", (e) => {
+    if (!state.splitCompare || !e.touches.length) return;
+    isDraggingSplit = true;
+    updateSplitFromEvent(e.touches[0].clientX);
+}, { passive: true });
+window.addEventListener("touchmove", (e) => {
+    if (isDraggingSplit && e.touches.length) updateSplitFromEvent(e.touches[0].clientX);
+}, { passive: true });
+window.addEventListener("touchend", () => { isDraggingSplit = false; });
+
+// 7. Upload & Drag-and-Drop Foto
+const dropZone = document.getElementById("drop");
+const fileInput = document.getElementById("fileInput");
+
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+});
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleUploadedFile(e.dataTransfer.files[0]);
+    }
+});
+fileInput.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+        handleUploadedFile(e.target.files[0]);
+    }
+});
+
+function handleUploadedFile(file) {
+    if (!file.type.startsWith("image/")) {
+        showToast("⚠️ Harap pilih file gambar (JPG, PNG, WebP)");
+        return;
+    }
+    if (state.cameraActive) stopCamera();
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        uploadedImageURL = ev.target.result;
+        loadImageToCanvas(uploadedImageURL, () => {
+            const upBtn = document.getElementById("uploadThumb");
+            upBtn.textContent = "🖼️ Foto Kamu";
+            upBtn.style.display = "inline-block";
+            setActiveThumb("upload");
+            const baseName = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById("fileName").value = baseName || "cuci-film-analog";
+            showToast("🖼️ Foto berhasil dimuat!");
+        });
+    };
+    reader.readAsDataURL(file);
+}
+
+function loadImageToCanvas(src, callback) {
+    const img = new Image();
+    img.onload = () => {
+        // Batasi resolusi maksimal 1800px agar proses simulasi film cepat & mulus
+        const maxDim = 1800;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+            if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+            } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+            }
+        }
+        state.sourceCanvas.width = w;
+        state.sourceCanvas.height = h;
+        state.sourceCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        applyAndRender();
+        if (callback) callback();
+    };
+    img.src = src;
+}
+
+function setActiveThumb(key) {
+    state.currentPhotoKey = key;
+    document.querySelectorAll(".thumbs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.photo === key);
+    });
+}
+
+document.querySelectorAll(".thumbs button").forEach(btn => {
+    btn.addEventListener("click", async () => {
+        if (state.cameraActive) stopCamera();
+        const key = btn.dataset.photo;
+        setActiveThumb(key);
+        if (key === "upload" && uploadedImageURL) {
+            loadImageToCanvas(uploadedImageURL);
+        } else {
+            await generateSampleImage(key);
+            applyAndRender();
+        }
+    });
+});
+
+// 7. Download PNG
+document.getElementById("dlBtn").addEventListener("click", () => {
+    const film = FILM_ROLLS.find(f => f.id === state.activeFilmId) || FILM_ROLLS[0];
+    const rawName = document.getElementById("fileName").value.trim() || "cuci-film";
+    const link = document.createElement("a");
+    link.download = `${rawName}-${film.id}.png`;
+    link.href = state.processedCanvas.toDataURL("image/png");
+    link.click();
+    showToast(`⬇️ Mengunduh ${rawName}-${film.id}.png`);
+});
+
+// 8. Shortcut Keyboard Panah Kiri/Kanan untuk Ganti Frame
+window.addEventListener("keydown", (e) => {
+    if (document.activeElement.tagName === "INPUT") return;
+    if (e.key === "ArrowLeft") stepFrame(-1);
+    if (e.key === "ArrowRight") stepFrame(1);
+});
+
+// === INISIALISASI ===
+window.addEventListener("DOMContentLoaded", async () => {
+    renderFilmList();
+    await generateSampleImage("street");
+    applyAndRender();
+});
+</script>
+</body>
+</html>
